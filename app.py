@@ -1,8 +1,12 @@
+
 import sys
 import threading
 import time
+import traceback
 from pathlib import Path
-from PySide6.QtWidgets import QApplication
+
+import httpx
+from PySide6.QtWidgets import QApplication, QMessageBox
 from uvicorn import Server
 from uvicorn.config import Config
 
@@ -13,41 +17,109 @@ HOST = "127.0.0.1"
 PORT = 8765
 
 
-def start_server():
+def main():
     config = Config(
         app=fastapi_app,
         host=HOST,
         port=PORT,
-        log_level="warning",
+        log_level="info",
+        access_log=False,
+        log_config=None,
     )
+
     server = Server(config)
-    server.run()
+    startup_error = []
 
+    def run_server():
+        try:
+            server.run()
+        except Exception:
+            startup_error.append(traceback.format_exc())
 
-def main():
-    server_thread = threading.Thread(target=start_server, daemon=True)
+    server_thread = threading.Thread(
+        target=run_server,
+        daemon=True,
+        name="LUSE-Backend"
+    )
+
     server_thread.start()
 
-    # Wait for server to be ready
-    import httpx
-    for _ in range(30):  # max ~3s
-        try:
-            httpx.get(f"http://{HOST}:{PORT}/health", timeout=1)
+    # Wait until Uvicorn is actually ready
+    deadline = time.monotonic() + 15
+    ready = False
+
+    while time.monotonic() < deadline:
+        if startup_error:
             break
-        except Exception:
-            time.sleep(0.1)
+
+        if not server_thread.is_alive():
+            break
+
+        if server.started:
+            try:
+                response = httpx.get(
+                    f"http://{HOST}:{PORT}/health",
+                    timeout=1
+                )
+
+                if response.status_code == 200:
+                    ready = True
+                    break
+
+            except httpx.HTTPError:
+                pass
+
+        time.sleep(0.1)
 
     qapp = QApplication(sys.argv)
     qapp.setStyle("Fusion")
 
-    qss_path = Path(__file__).parent / "ui" / "styles.qss"
-    if qss_path.exists():
-        qapp.setStyleSheet(qss_path.read_text(encoding="utf-8"))
+    if not ready:
+        server.should_exit = True
+        server_thread.join(timeout=3)
 
-    window = MainWindow(api_url=f"http://{HOST}:{PORT}")
+        if startup_error:
+            error = startup_error[0]
+        elif not server_thread.is_alive():
+            error = (
+                "Backend process stopped unexpectedly.\n"
+                "The port may already be occupied."
+            )
+        else:
+            error = (
+                "Backend startup timed out.\n"
+                f"Could not connect to http://{HOST}:{PORT}/health"
+            )
+
+        QMessageBox.critical(
+            None,
+            "LUSE Startup Error",
+            error
+        )
+
+        return 1
+
+    qss_path = Path(__file__).parent / "ui" / "styles.qss"
+
+    if qss_path.exists():
+        qapp.setStyleSheet(
+            qss_path.read_text(encoding="utf-8")
+        )
+
+    window = MainWindow(
+        api_url=f"http://{HOST}:{PORT}"
+    )
+
     window.show()
-    sys.exit(qapp.exec())   
+
+    try:
+        exit_code = qapp.exec()
+    finally:
+        server.should_exit = True
+        server_thread.join(timeout=10)
+
+    return exit_code
 
 
 if __name__ == "__main__":
-    main()   
+    sys.exit(main())

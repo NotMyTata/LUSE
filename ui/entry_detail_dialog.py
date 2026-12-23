@@ -150,7 +150,6 @@ class EntryDetailDialog(QDialog):
 
     def _run(self, endpoint: str):
       self._set_enabled(False)
-      self.txt_log.clear()
       self.txt_status.setText(f"Running: {endpoint}…")
 
       self._stop_log_stream()
@@ -211,13 +210,17 @@ class EntryDetailDialog(QDialog):
 
     def _stop_log_stream(self):
       worker = self._log_worker
+
       if worker is None:
           return
-      if worker.isRunning():
-          worker.stop()
-          worker.wait()  # Wait until thread actually finishes
-      self._log_worker = None
 
+      worker.stop()
+
+      if worker.isRunning():
+          worker.wait(3000)
+
+      if not worker.isRunning():
+          self._log_worker = None
     # ─── Export ───────────────────────────────────────────────────────────────
 
     def _export_csv(self):
@@ -285,7 +288,7 @@ class LogStreamWorker(QThread):
         try:
             timeout=httpx.Timeout(
                 connect=10,
-                read=2,
+                read=None,
                 write=10,
                 pool=10
             )
