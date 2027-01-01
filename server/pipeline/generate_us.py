@@ -1,7 +1,10 @@
 from server.lib.logger import get_logger
 from server.lib.prompt import build_generate_us_prompt
 from server.lib.ollama import generate
-from server.lib.save import save_generated_us_result
+from server.lib.save import (
+  save_generated_us_result,
+  save_detailed_generated_us_result,
+)
 from server.lib.fetch import (
   fetch_analyzed_routes,
   fetch_combined_analyzed_results
@@ -34,7 +37,12 @@ async def generate_us(request: Request, entry_id: str, model: str):
         prompt=build_generate_us_prompt(source_data)
       )
       result = json.loads(generated["response"])
-      results.append(result.get("user_story",""))
+      user_story = result.get("user_story","")
+      results.append(user_story)
+      save_detailed_generated_us_result(entry_id, {
+        "source_data": source_data,
+        "user_story": user_story
+      })
       logger.info(f"[generate_us] route {i}/{len(route_list)} → done")
 
     except json.JSONDecodeError as e:

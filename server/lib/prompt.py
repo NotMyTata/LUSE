@@ -66,16 +66,3 @@ def build_generate_us_prompt(source_data: dict):
             indent=2
         )
     )
-
-
-def build_refine_us_prompt(source_data: dict):
-    prompt = load_prompt("refine_us.md")
-
-    return prompt.replace(
-        "{{ source_data }}",
-        json.dumps(
-            source_data,
-            ensure_ascii=False,
-            indent=2
-        )
-    )

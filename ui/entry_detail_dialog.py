@@ -260,7 +260,8 @@ class PipelineWorker(QThread):
 
     def run(self):
         try:
-            with httpx.Client(base_url=self.api_url, timeout=600) as client:
+            timeout = httpx.Timeout(connect=10, read=None, write=10, pool=10)
+            with httpx.Client(base_url=self.api_url, timeout=timeout) as client:
                 resp = client.post(f"/{self.endpoint}", json={"entry_id": self.entry_id})
                 if resp.status_code >= 400:
                     try:

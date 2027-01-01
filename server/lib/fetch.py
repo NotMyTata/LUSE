@@ -1,8 +1,15 @@
 from server.lib.fs import read_file
 from server.lib.json import load_json
-from server.lib.paths import *
+from server.lib.paths import (
+   get_init_file_path,
+   get_filter_file_path,
+   get_analyzed_middleware_file_path,
+   get_analyzed_routes_file_path,
+   get_analyzed_functions_file_path,
+   get_generated_us_file_path,
+)
 from fastapi import HTTPException
-
+from pathlib import Path
 
 
 def fetch_version_from_composer_json(project_path: str) -> str:
@@ -224,25 +231,3 @@ def fetch_generated_us(entry_id: str) -> list:
     )
 
   return generated_us
-
-def fetch_refined_us(entry_id: str) -> list:
-  refined_us = load_json(get_refined_us_file_path(entry_id))
-
-  if not isinstance(refined_us, list):
-    raise HTTPException(
-      status_code=404,
-      detail="Refined user stories file not found or invalid"
-    )
-
-  return refined_us
-
-def fetch_reference_us(entry_id: str) -> list:
-  gen_us = load_json(get_reference_us_file_path(entry_id))
-
-  if not isinstance(gen_us, list):
-    raise HTTPException(
-      status_code=404,
-      detail="Reference user stories file not found or invalid"
-    )
-
-  return gen_us

@@ -9,7 +9,7 @@ build/
 dist/
 
 # Project data (per-entry output)
-data/
+data*/
 *.csv
 
 # Logs
@@ -26,3 +26,5 @@ Thumbs.db
 
 # Ollama / local
 *.log   
+
+.*

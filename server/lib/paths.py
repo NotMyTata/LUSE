@@ -59,26 +59,8 @@ def get_analyzed_functions_file_path(entry_id: str) -> Path:
 def get_generated_us_file_path(entry_id: str) -> Path:
     return get_output_dir_path(entry_id) / "generated_us.json"
 
-
-def get_refined_us_file_path(entry_id: str) -> Path:
-    return get_output_dir_path(entry_id) / "refined_us.json"
-
-
-def get_reference_us_file_path(entry_id: str) -> Path:
-    return get_output_dir_path(entry_id) / "reference_us.json"
-
-
-def get_semantic_file_path(entry_id: str) -> Path:
-    return get_output_dir_path(entry_id) / "semantic.json"
-
-
-def get_evaluation_file_path(entry_id: str) -> Path:
-    return get_output_dir_path(entry_id) / "evaluation.json"
-
-
-def get_translated_references_file_path(entry_id: str) -> Path:
-    return get_output_dir_path(entry_id) / "translated_references.json"
-
+def get_detailed_generated_us_file_path(entry_id: str) -> Path:
+    return get_output_dir_path(entry_id) / "detailed_generated_us.json"
 
 def normalize_class_file(path: str):
     return path.replace("\\", "/").lower()
